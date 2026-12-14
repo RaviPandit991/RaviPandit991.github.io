@@ -1724,6 +1724,15 @@
       }
     }
 
+    // Clear any stale localStorage state — values are now baked into the HTML on every push.
+    // Using localStorage for state caused stale data to override fresh baked-in defaults after a push.
+    try {
+      localStorage.removeItem('cyber_portfolio_profile_v2');
+      localStorage.removeItem('cyber_portfolio_telemetry_v2');
+      localStorage.removeItem('cyber_portfolio_writeups_v2');
+      localStorage.removeItem('cyber_portfolio_certs_v2');
+    } catch (e) {}
+
     let activePasswordHash = ADMIN_PASSWORD_HASH;
     try {
       const savedHash = localStorage.getItem('cyber_portfolio_pwd_hash');
@@ -1732,11 +1741,11 @@
       }
     } catch (e) {}
 
-    let profileState = loadStoredJSON('cyber_portfolio_profile_v2', defaultProfile);
-    let certificatesState = loadStoredJSON('cyber_portfolio_certs_v2', defaultCertificates);
-    let telemetryState = loadStoredJSON('cyber_portfolio_telemetry_v2', defaultTelemetry);
-    let writeupsState = loadStoredJSON('cyber_portfolio_writeups_v2', defaultWriteups);
-
+    // Always boot from the baked-in defaults — GitHub push keeps them current
+    let profileState      = JSON.parse(JSON.stringify(defaultProfile));
+    let certificatesState = JSON.parse(JSON.stringify(defaultCertificates));
+    let telemetryState    = JSON.parse(JSON.stringify(defaultTelemetry));
+    let writeupsState     = JSON.parse(JSON.stringify(defaultWriteups));
     let failedAuthAttempts = 0;
     let authLockoutUntil = 0;
     const sessionCertFiles = {};
@@ -3313,13 +3322,6 @@
           localStorage.setItem('cyber_portfolio_pwd_hash', activePasswordHash);
         } catch (e) {}
       }
-
-      try {
-        localStorage.setItem('cyber_portfolio_profile_v2', JSON.stringify(profileState));
-        localStorage.setItem('cyber_portfolio_telemetry_v2', JSON.stringify(telemetryState));
-        localStorage.setItem('cyber_portfolio_writeups_v2', JSON.stringify(writeupsState));
-        localStorage.setItem('cyber_portfolio_certs_v2', JSON.stringify(certificatesState));
-      } catch (e) {}
 
       applyProfileToDOM();
       renderWriteups(currentWriteupFilter);
