@@ -2768,8 +2768,17 @@
                 Show
               </button>
             </div>
-            <p id="auth-error-msg" class="mt-2 hidden font-mono text-xs text-rose-400"></p>
           </div>
+
+          <div class="rounded-xl border border-borderline bg-slatebg/70 p-3.5 space-y-2">
+            <div>
+              <label for="github-token-input" class="block font-mono text-xs font-semibold text-skyaccent">GitHub Personal Access Token</label>
+              <p class="mt-0.5 text-[11px] text-[#94a3b8]">Required to push changes live instantly. Create one at <a href="https://github.com/settings/tokens/new?scopes=repo&description=Portfolio+Studio" target="_blank" class="text-skyaccent hover:underline">github.com/settings/tokens</a> with <code class="text-[#f8fafc]">repo</code> scope. Stored in session memory only — never saved to disk.</p>
+            </div>
+            <input id="github-token-input" name="githubToken" type="password" autocomplete="off" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full rounded-lg border border-borderline bg-surface px-3.5 py-2 font-mono text-xs text-[#f8fafc] focus:border-skyaccent focus:outline-none" />
+          </div>
+
+          <p id="auth-error-msg" class="hidden font-mono text-xs text-rose-400"></p>
 
           <div class="flex items-center justify-end gap-2.5 border-t border-borderline pt-4">
             <button type="button" onclick="closeModal()" class="rounded-lg border border-borderline bg-slatebg px-4 py-2 text-xs font-medium text-[#94a3b8] transition hover:text-[#f8fafc]">
@@ -2821,6 +2830,8 @@
         failedAuthAttempts = 0;
         try {
           sessionStorage.setItem('cyber_portfolio_unlocked', 'true');
+          const token = (formData.get('githubToken') || '').trim();
+          if (token) sessionStorage.setItem('cyber_portfolio_gh_token', token);
         } catch (e) {}
         syncAdminVisibility();
         showToast('Authentication verified. Portfolio Studio unlocked.');
@@ -2841,6 +2852,7 @@
     function lockCustomizeSession() {
       try {
         sessionStorage.removeItem('cyber_portfolio_unlocked');
+        sessionStorage.removeItem('cyber_portfolio_gh_token');
       } catch (e) {}
       syncAdminVisibility();
       closeModal();
@@ -3385,12 +3397,66 @@
       event.preventDefault();
       await syncFormState(event.target);
       closeModal();
-      // Bake the updated values into a new index.html and download it
-      // so you can push it to GitHub Pages to make changes permanent for all visitors.
-      const htmlString = buildStandaloneHTMLString();
-      const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
-      triggerFileDownload(blob, 'index.html');
-      showToast('Changes applied! Replace index.html in your repo and push to go live.');
+      showToast('Applying changes…');
+      await pushToGitHub();
+    }
+
+    async function pushToGitHub() {
+      let token = '';
+      try { token = (sessionStorage.getItem('cyber_portfolio_gh_token') || '').trim(); } catch (e) {}
+
+      if (!token) {
+        showToast('No GitHub token found. Lock and re-authenticate with your token to push live.');
+        return;
+      }
+
+      const owner = 'RaviPandit991';
+      const repo  = 'RaviPandit991.github.io';
+      const path  = 'index.html';
+      const apiBase = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+
+      showToast('Pushing to GitHub Pages…');
+
+      try {
+        // 1. Get current file SHA (required by GitHub API to update a file)
+        const headRes = await fetch(apiBase, {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' }
+        });
+        if (!headRes.ok) {
+          const err = await headRes.json().catch(() => ({}));
+          showToast(`GitHub API error: ${err.message || headRes.status}`);
+          return;
+        }
+        const { sha } = await headRes.json();
+
+        // 2. Build updated HTML and base64-encode it
+        const htmlString = buildStandaloneHTMLString();
+        const encoded = btoa(unescape(encodeURIComponent(htmlString)));
+
+        // 3. Commit the updated file
+        const putRes = await fetch(apiBase, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: 'Portfolio update via Admin Studio',
+            content: encoded,
+            sha
+          })
+        });
+
+        if (putRes.ok) {
+          showToast('Live! Changes pushed to GitHub Pages. Site updates in ~60s.');
+        } else {
+          const err = await putRes.json().catch(() => ({}));
+          showToast(`Push failed: ${err.message || putRes.status}`);
+        }
+      } catch (err) {
+        showToast(`Network error: ${err.message}`);
+      }
     }
 
     function resetProfileState() {
