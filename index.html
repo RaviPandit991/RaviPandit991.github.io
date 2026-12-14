@@ -1650,6 +1650,41 @@
       }
 ];
 
+    const defaultTelemetry = {
+      "thmUsername": "ravipandit6189",
+      "thmRankBadge": "Top 3% Global",
+      "thmRooms": 60,
+      "thmStreak": 14,
+      "thmActivePath": "Jr Penetration Tester & Web Fundamentals",
+      "thmDomains": [
+        { "label": "Web Exploitation & OWASP Top 10", "pct": 88 },
+        { "label": "Reconnaissance & OSINT Enumeration", "pct": 92 },
+        { "label": "Network & Wireshark Packet Forensics", "pct": 84 },
+        { "label": "Linux & Privilege Escalation Labs", "pct": 78 }
+      ],
+      "thmBadges": [
+        "Pre Security",
+        "OWASP Top 10",
+        "Nmap Recon",
+        "Burp Basics",
+        "Linux Fundamentals"
+      ],
+      "lcUsername": "ravipandit6189",
+      "lcRank": "C++ & Python DSA",
+      "lcStreak": 18,
+      "lcEasy": 9,
+      "lcMedium": 14,
+      "lcHard": 1,
+      "lcTags": [
+        "C++ STL",
+        "Arrays & Hashing",
+        "Graphs & Trees",
+        "Bit Manipulation",
+        "Dynamic Programming"
+      ],
+      "lcHeatmap": [1,2,0,3,2,1,4,2,3,1,0,2,3,2,4,3,2,1,3,4,2,1,2,3,2,0,1,3,2,4,3,2,3,1,2,3,2,4,3,2,3,4,1,0,2,3,4,2,3,2,3,1,2,4,3,2,3,4,2,3,1,2,4,2,3,4,3,2,1,3,4,3,2,4,3,2,3,3,4,2,3,4,3,2]
+    };
+
     const defaultWriteups = [
       {
             "id": "lab-sqli-union",
@@ -3437,20 +3472,20 @@
         "let ADMIN_PASSWORD_HASH = '" + activePasswordHash + "';"
       );
       html = html.replace(
-        /const defaultProfile = \{[\s\S]*?\n    \};/,
-        'const defaultProfile = ' + JSON.stringify(profileState, null, 6) + ';'
+        /const defaultProfile = \{[\s\S]*?\n(\s*)\};/,
+        'const defaultProfile = ' + JSON.stringify(profileState, null, 2).replace(/\n/g, '\n    ') + ';'
       );
       html = html.replace(
-        /const defaultCertificates = \[[\s\S]*?\n    \];/,
-        'const defaultCertificates = ' + JSON.stringify(certificatesState, null, 6) + ';'
+        /const defaultCertificates = \[[\s\S]*?\n(\s*)\];/,
+        'const defaultCertificates = ' + JSON.stringify(certificatesState, null, 2).replace(/\n/g, '\n    ') + ';'
       );
       html = html.replace(
-        /const defaultTelemetry = \{[\s\S]*?\n    \};/,
-        'const defaultTelemetry = ' + JSON.stringify(telemetryState, null, 6) + ';'
+        /const defaultTelemetry = \{[\s\S]*?\n(\s*)\};/,
+        'const defaultTelemetry = ' + JSON.stringify(telemetryState, null, 2).replace(/\n/g, '\n    ') + ';'
       );
       html = html.replace(
-        /const defaultWriteups = \[[\s\S]*?\n    \];/,
-        'const defaultWriteups = ' + JSON.stringify(writeupsState, null, 6) + ';'
+        /const defaultWriteups = \[[\s\S]*?\n(\s*)\];/,
+        'const defaultWriteups = ' + JSON.stringify(writeupsState, null, 2).replace(/\n/g, '\n    ') + ';'
       );
       return html;
     }
