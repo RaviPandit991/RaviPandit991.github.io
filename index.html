@@ -3385,7 +3385,12 @@
       event.preventDefault();
       await syncFormState(event.target);
       closeModal();
-      showToast('Portfolio updates saved and applied.');
+      // Bake the updated values into a new index.html and download it
+      // so you can push it to GitHub Pages to make changes permanent for all visitors.
+      const htmlString = buildStandaloneHTMLString();
+      const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+      triggerFileDownload(blob, 'index.html');
+      showToast('Changes applied! Replace index.html in your repo and push to go live.');
     }
 
     function resetProfileState() {
